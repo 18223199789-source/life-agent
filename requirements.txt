@@ -1,0 +1,12 @@
+gradio>=4.0
+openai
+python-dotenv
+chromadb
+sentence-transformers
+networkx
+sqlite-utils
+pydantic
+tiktoken
+pyjwt
+bcrypt
+python-multipart

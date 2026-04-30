@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人生档案馆</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --card: #fffcf7;
+      --border: #e0d6c8;
+      --text: #3a332a;
+      --muted: #8c7a6b;
+      --accent: #d4a373;
+      --dark: #2c2416;
+      --shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: "Noto Serif SC", Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23e8e1d7' fill-opacity='0.2'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E");
+    }
+    .login-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(250,247,242,0.96);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .login-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 40px 32px;
+      width: 360px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .login-card h2 {
+      font-weight: 300;
+      margin-bottom: 24px;
+    }
+    .login-card input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: white;
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .login-card button {
+      width: 100%;
+      background: var(--dark);
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+    .toggle-form {
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .main-app {
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+    .hidden {
+      display: none !important;
+    }
+    #toggle-sidebar {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 200;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+      color: var(--muted);
+      box-shadow: var(--shadow);
+      transition: left 0.3s, background 0.2s;
+    }
+    #toggle-sidebar.hidden { display: none; }
+    .sidebar {
+      width: 260px;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      z-index: 10;
+      transition: width 0.3s, opacity 0.3s;
+      margin-left: 0;
+    }
+    .sidebar.hidden {
+      width: 0;
+      overflow: hidden;
+      opacity: 0;
+      padding: 0;
+      border: none;
+    }
+    .sidebar-header {
+      padding: 20px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sidebar-header button {
+      background: var(--dark);
+      color: #f5efe6;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+      flex: 1;
+    }
+    .session-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .session-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      margin-bottom: 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text);
+      transition: background 0.2s;
+    }
+    .session-item:hover { background: #f3efe9; }
+    .session-item.active { background: #e8e1d7; font-weight: 400; }
+    .del-session {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 0 4px;
+      opacity: 0.6;
+    }
+    .del-session:hover { opacity: 1; color: #9d8189; }
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      text-align: center;
+      padding: 20px;
+      background: rgba(255,252,247,0.9);
+      border-bottom: 1px solid var(--border);
+      padding-left: 60px;
+      padding-right: 60px;
+    }
+    header h1 { font-size: 2em; font-weight: 300; }
+    nav {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      padding: 8px 16px;
+      background: rgba(255,252,247,0.95);
+      border-bottom: 1px solid var(--border);
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 15px;
+      padding: 6px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    nav button.active { background: #e8e1d7; color: var(--dark); }
+    .tab { display: none; flex: 1; overflow: auto; padding: 20px; flex-direction: column; }
+    .tab.active { display: flex; }
+    .chat-box {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+    .msg {
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      max-width: 80%;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      background: #f3efe9;
+    }
+    .msg.user { background: #e8e1d7; margin-left: auto; }
+    .input-row { display: flex; gap: 8px; }
+    .input-row input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: var(--card);
+      font-family: inherit;
+    }
+    button {
+      background: var(--dark);
+      color: #f5efe6;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    button:hover { background: #5a4f42; }
+    .draft-bar {
+      background: #fff8ee;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .draft-bar.hidden { display: none; }
+    .draft-preview { max-height: 120px; overflow-y: auto; font-size: 15px; line-height: 1.7; }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .memory-card {
+      background: var(--card);
+      border-radius: 8px;
+      padding: 16px 16px 16px 24px;
+      border-left: none;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .memory-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 24px;
+      background: linear-gradient(to right, var(--emotion-color, #c9c1b8) 25%, rgba(255,252,247,0) 100%);
+      opacity: 0.55;
+      border-radius: 8px 0 0 8px;
+    }
+    .memory-card:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,0.06); }
+    .memory-card:hover::before { opacity: 0.75; }
+    .card-date { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .card-body { font-size: 15px; line-height: 1.8; max-height: 80px; overflow: hidden; }
+    .card-tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .card-tags span {
+      display: inline-block;
+      background: #f3efe9;
+      color: #6b5e53;
+      padding: 2px 10px;
+      font-size: 12px;
+      border-radius: 12px;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.35);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: var(--card);
+      padding: 28px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 720px;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+      position: relative;
+    }
+    .close-btn {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .detail-view {
+      white-space: pre-wrap;
+      line-height: 2;
+      font-size: 16px;
+      background: #f9f5f0;
+      padding: 16px;
+      border-radius: 8px;
+      max-height: 50vh;
+      overflow-y: auto;
+      margin-bottom: 16px;
+    }
+    .edit-view { display: none; flex-direction: column; gap: 12px; }
+    .edit-view.active { display: flex; }
+    .edit-view textarea, .edit-view input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      font-family: inherit;
+    }
+    .modal-buttons { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+    .settings-section {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+    .settings-section h2 { font-weight: 400; margin-bottom: 16px; }
+    .setting-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .setting-row label { min-width: 80px; color: var(--muted); }
+    .file-label {
+      background: var(--dark);
+      color: #f5efe6;
+      padding: 8px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .file-label:hover { background: #5a4f42; }
+    .empty-hint { color: var(--muted); text-align: center; padding: 30px; font-size: 14px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .section-header h3 { font-weight: 400; margin: 0; }
+    .edit-area { margin-top: 12px; }
+    .edit-area textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      background: #fff;
+    }
+    select {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+  <!-- 登录界面 -->
+  <div id="login-container" class="login-container">
+    <div class="login-card">
+      <h2>人生档案馆</h2>
+      <div id="login-form">
+        <input type="text" id="login-username" placeholder="用户名">
+        <input type="password" id="login-password" placeholder="密码">
+        <button id="login-btn">登录</button>
+        <div class="toggle-form" id="to-register">没有账号？去注册</div>
+      </div>
+      <div id="register-form" style="display:none;">
+        <input type="text" id="reg-username" placeholder="用户名">
+        <input type="password" id="reg-password" placeholder="密码">
+        <button id="register-btn">注册</button>
+        <div class="toggle-form" id="to-login">返回登录</div>
+      </div>
+      <div id="login-message" style="margin-top:12px; font-size:13px; color:#9d8189;"></div>
+    </div>
+  </div>
+
+  <!-- 主应用界面 -->
+  <div id="main-app" class="main-app hidden">
+    <span id="toggle-sidebar" title="收起/展开侧边栏">◀</span>
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <button id="new-session-btn">＋ 新建对话</button>
+      </div>
+      <div class="session-list" id="session-list"></div>
+      <div style="padding: 16px; border-top: 1px solid var(--border);">
+        <button id="logout-btn" style="width:100%; background:#9d8189;">退出登录</button>
+      </div>
+    </div>
+    <div class="main">
+      <header>
+        <h1>人生档案馆</h1>
+        <p style="color:var(--muted); font-size:14px;">每一刻，都是孤本</p>
+      </header>
+      <nav>
+        <button data-tab="record" class="active">记录</button>
+        <button data-tab="browse">浏览</button>
+        <button data-tab="explore">探索</button>
+        <button data-tab="past">往日</button>
+        <button data-tab="settings">设置</button>
+      </nav>
+
+      <!-- 记录 Tab -->
+      <section id="tab-record" class="tab active">
+        <div id="chat-box" class="chat-box"></div>
+        <div id="draft-bar" class="draft-bar hidden">
+          <div class="draft-preview" id="draft-text"></div>
+          <div style="font-size:13px; color:var(--muted); margin-top:8px;">
+            💬 直接回复「确认」「取消」或继续补充细节
+          </div>
+        </div>
+        <div class="input-row">
+          <input id="chat-input" type="text" placeholder="今天发生了什么？">
+          <button id="send-btn">发送</button>
+        </div>
+      </section>
+
+      <!-- 浏览 Tab -->
+      <section id="tab-browse" class="tab">
+        <div style="display:flex; gap:10px; margin-bottom:16px;">
+          <input id="filter-tag" placeholder="按标签筛选" style="flex:1; padding:8px 12px; border:1px solid var(--border); border-radius:8px; background:var(--card); font-family:inherit;">
+          <button id="filter-clear">全部</button>
+        </div>
+        <div id="cards-container" class="cards-grid"></div>
+      </section>
+
+      <!-- 探索 Tab -->
+      <section id="tab-explore" class="tab">
+        <div class="input-row" style="margin-bottom:20px;">
+          <input id="explore-question" type="text" placeholder="问一个关于你的问题…">
+          <button id="explore-btn">唤醒记忆</button>
+        </div>
+        <div id="explore-answer" style="background:var(--card); padding:20px; border-radius:12px; box-shadow:var(--shadow); line-height:1.8; min-height:80px; white-space:pre-wrap;"></div>
+        <div style="background:var(--card); padding:20px; border-radius:12px; box-shadow:var(--shadow); margin-top:20px;">
+          <div class="section-header">
+            <h3>实体网络</h3>
+            <div>
+              <button id="entity-refresh-btn" style="margin-right:8px;">刷新</button>
+              <button id="entity-edit-btn">编辑</button>
+            </div>
+          </div>
+          <div id="entity-display" style="font-size:14px; line-height:1.8;"></div>
+          <div id="entity-edit-area" class="edit-area" style="display:none;">
+            <textarea id="entity-md" rows="12" placeholder="Markdown 格式的实体网络"></textarea>
+            <div style="display:flex; gap:10px; margin-top:8px;">
+              <button id="entity-save-btn">保存</button>
+              <button id="entity-cancel-btn" style="background:#aaa;">取消</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 往日 Tab -->
+      <section id="tab-past" class="tab">
+        <div style="background:var(--card); padding:20px; border-radius:12px; box-shadow:var(--shadow); margin-bottom:20px;">
+          <div class="section-header">
+            <h3>历史上的今天</h3>
+          </div>
+          <div id="today-container" style="line-height:2;"></div>
+        </div>
+        <div style="background:var(--card); padding:20px; border-radius:12px; box-shadow:var(--shadow);">
+          <div class="section-header">
+            <h3>人生里程碑</h3>
+            <div>
+              <button id="milestone-refresh-btn" style="margin-right:8px;">刷新</button>
+              <button id="milestone-edit-btn">编辑</button>
+            </div>
+          </div>
+          <div id="milestone-display" style="line-height:2;"></div>
+          <div id="milestone-edit-area" class="edit-area" style="display:none;">
+            <textarea id="milestone-md" rows="10" placeholder="Markdown 格式的里程碑"></textarea>
+            <div style="display:flex; gap:10px; margin-top:8px;">
+              <button id="milestone-save-btn">保存</button>
+              <button id="milestone-cancel-btn" style="background:#aaa;">取消</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 设置 Tab -->
+      <section id="tab-settings" class="tab">
+        <div class="settings-section">
+          <h2>数据导出</h2>
+          <p style="color:var(--muted); font-size:14px; margin-bottom:16px;">下载记忆为外部文件</p>
+          <div class="setting-row">
+            <button id="export-md">导出 Markdown</button>
+            <button id="export-json">导出 JSON</button>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h2>数据导入</h2>
+          <p style="color:var(--muted); font-size:14px; margin-bottom:16px;">从 JSON 文件恢复记忆</p>
+          <div class="setting-row">
+            <label class="file-label" for="import-file">选择文件</label>
+            <input type="file" id="import-file" accept=".json" style="display:none;">
+            <span id="file-name" style="flex:1; color:var(--muted); font-size:14px;">未选择文件</span>
+            <button id="import-btn">开始导入</button>
+          </div>
+          <div id="import-msg" style="margin-top:8px; color:var(--muted); font-size:14px;"></div>
+        </div>
+        <div class="settings-section">
+          <h2>LLM 配置</h2>
+          <div class="setting-row">
+            <label>提供商</label>
+            <select id="llm-provider">
+              <option value="deepseek">DeepSeek</option>
+              <option value="dashscope">通义千问 (DashScope)</option>
+              <option value="moonshot">Kimi (Moonshot)</option>
+              <option value="openai">OpenAI</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label>API Key</label>
+            <input type="password" id="llm-api-key" placeholder="sk-..." style="flex:1;">
+          </div>
+          <div class="setting-row">
+            <label>Base URL (可选)</label>
+            <input type="text" id="llm-api-base" placeholder="留空使用默认" style="flex:1;">
+          </div>
+          <div class="setting-row">
+            <button id="save-llm-config">保存配置</button>
+            <span id="llm-config-status" style="color:var(--accent);"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 记忆详情模态框 -->
+  <div id="detail-modal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn" id="close-modal">&times;</span>
+      <h3 id="modal-title">记忆详情</h3>
+      <div id="detail-view" class="detail-view"></div>
+      <div id="edit-view" class="edit-view">
+        <textarea id="edit-draft" rows="6" placeholder="编辑描述..."></textarea>
+        <input id="edit-tags" placeholder="标签，逗号分隔">
+        <div class="modal-buttons">
+          <button id="save-edit">保存</button>
+          <button id="cancel-edit" style="background:#aaa;">取消</button>
+        </div>
+      </div>
+      <div class="modal-buttons" id="action-buttons">
+        <button id="toggle-edit-btn">编辑</button>
+        <button id="delete-event" style="background:#9d8189;">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- 全局认证状态 ----------
+    let accessToken = localStorage.getItem('access_token');
+    let currentUserId = null;
+
+    // ---------- 封装带 token 的 fetch，友好处理错误 ----------
+    async function authFetch(url, options = {}) {
+      const headers = options.headers || {};
+      if (accessToken) {
+        headers['Authorization'] = `Bearer ${accessToken}`;
+      }
+      try {
+        const response = await fetch(url, { ...options, headers });
+        if (response.status === 401) {
+          logout();
+          throw new Error('登录已过期，请重新登录');
+        }
+        if (!response.ok) {
+          // 尝试解析错误文本（可能是后端抛出的 Exception 直接返回字符串）
+          const text = await response.text();
+          throw new Error(text || `请求失败（${response.status}）`);
+        }
+        return response;
+      } catch (err) {
+        console.error('authFetch error:', err);
+        throw err;
+      }
+    }
+
+    const api = {
+      async get(url) {
+        const res = await authFetch(url);
+        return res.json();
+      },
+      async post(url, data) {
+        const res = await authFetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        return res.json();
+      },
+      async put(url, data) {
+        const res = await authFetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        return res.json();
+      },
+      async del(url) {
+        const res = await authFetch(url, { method: 'DELETE' });
+        return res.json();
+      },
+      async upload(url, formData) {
+        const res = await authFetch(url, { method: 'POST', body: formData });
+        return res.json();
+      }
+    };
+
+    // ---------- 登录/注册 ----------
+    async function login(username, password) {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        accessToken = data.access_token;
+        localStorage.setItem('access_token', accessToken);
+        currentUserId = data.user_id;
+        showMainApp();
+      } else {
+        document.getElementById('login-message').textContent = data.detail || '登录失败';
+      }
+    }
+
+    async function register(username, password) {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById('login-message').textContent = '注册成功，请登录';
+        document.getElementById('to-login').click();
+      } else {
+        document.getElementById('login-message').textContent = data.detail || '注册失败';
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('access_token');
+      accessToken = null;
+      location.reload();
+    }
+
+    function showMainApp() {
+      document.getElementById('login-container').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      loadSessions();
+      document.querySelector('nav button[data-tab="record"]').click();
+      loadLLMConfig();  // 加载LLM配置状态
+    }
+
+    document.getElementById('logout-btn')?.addEventListener('click', logout);
+    document.getElementById('to-register').addEventListener('click', () => {
+      document.getElementById('login-form').style.display = 'none';
+      document.getElementById('register-form').style.display = 'block';
+      document.getElementById('login-message').textContent = '';
+    });
+    document.getElementById('to-login').addEventListener('click', () => {
+      document.getElementById('register-form').style.display = 'none';
+      document.getElementById('login-form').style.display = 'block';
+      document.getElementById('login-message').textContent = '';
+    });
+    document.getElementById('login-btn').addEventListener('click', () => {
+      const username = document.getElementById('login-username').value;
+      const password = document.getElementById('login-password').value;
+      login(username, password);
+    });
+    document.getElementById('register-btn').addEventListener('click', () => {
+      const username = document.getElementById('reg-username').value;
+      const password = document.getElementById('reg-password').value;
+      register(username, password);
+    });
+
+    if (accessToken) {
+      fetch('/api/conversations', {
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      }).then(res => {
+        if (res.ok) showMainApp();
+        else logout();
+      }).catch(() => logout());
+    }
+
+    // ---------- 以下为原有功能 ----------
+    let currentConversationId = null;
+    let currentChatHistory = [];
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    const sidebar = document.getElementById('sidebar');
+    const toggleBtn = document.getElementById('toggle-sidebar');
+    function updateToggleButton() {
+      if (sidebar.classList.contains('hidden')) {
+        toggleBtn.textContent = '▶';
+        toggleBtn.style.left = '20px';
+      } else {
+        toggleBtn.textContent = '◀';
+        toggleBtn.style.left = '280px';
+      }
+    }
+    toggleBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('hidden');
+      updateToggleButton();
+    });
+    updateToggleButton();
+
+    async function loadSessions() {
+      try {
+        const sessions = await api.get('/api/conversations');
+        const list = document.getElementById('session-list');
+        if (!sessions.length) {
+          list.innerHTML = '<div class="empty-hint">暂无对话记录</div>';
+          return;
+        }
+        list.innerHTML = sessions.map(s => `
+          <div class="session-item ${s.id === currentConversationId ? 'active' : ''}" data-id="${s.id}">
+            <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(s.title || '新对话')}</span>
+            <button class="del-session" data-id="${s.id}">✕</button>
+          </div>
+        `).join('');
+        document.querySelectorAll('.session-item').forEach(item => {
+          item.addEventListener('click', async (e) => {
+            if (e.target.classList.contains('del-session')) return;
+            const id = item.dataset.id;
+            currentConversationId = id;
+            const msgs = await api.get(`/api/conversations/${id}/messages`);
+            currentChatHistory = msgs;
+            const box = document.getElementById('chat-box');
+            box.innerHTML = msgs.map(m => `<div class="msg ${m.role}">${escapeHtml(m.content)}</div>`).join('');
+            box.scrollTop = box.scrollHeight;
+            document.getElementById('draft-bar').classList.add('hidden');
+            loadSessions();
+          });
+        });
+        document.querySelectorAll('.del-session').forEach(btn => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.id;
+            if (confirm('删除这个对话？')) {
+              await api.del(`/api/conversations/${id}`);
+              if (currentConversationId === id) {
+                currentConversationId = null;
+                currentChatHistory = [];
+                document.getElementById('chat-box').innerHTML = '';
+                document.getElementById('draft-bar').classList.add('hidden');
+              }
+              loadSessions();
+            }
+          });
+        });
+      } catch (e) {
+        document.getElementById('session-list').innerHTML = '<div class="empty-hint" style="color:red;">加载失败</div>';
+        console.error(e);
+      }
+    }
+
+    document.getElementById('new-session-btn').addEventListener('click', async () => {
+      const res = await api.post('/api/conversations');
+      currentConversationId = res.id;
+      currentChatHistory = [];
+      document.getElementById('chat-box').innerHTML = '';
+      document.getElementById('draft-bar').classList.add('hidden');
+      loadSessions();
+    });
+
+    const chatBox = document.getElementById('chat-box');
+    const chatInput = document.getElementById('chat-input');
+    function appendMsg(role, text) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const msg = chatInput.value.trim();
+      if (!msg) return;
+      appendMsg('user', msg);
+      chatInput.value = '';
+      try {
+        const resp = await api.post('/api/chat', { message: msg, conversation_id: currentConversationId });
+        appendMsg('bot', resp.reply);
+        if (resp.conversation_id) currentConversationId = resp.conversation_id;
+        if (resp.pending_draft) {
+          document.getElementById('draft-bar').classList.remove('hidden');
+          document.getElementById('draft-text').textContent = resp.draft_preview || '';
+        } else {
+          document.getElementById('draft-bar').classList.add('hidden');
+        }
+        loadSessions();
+      } catch (err) {
+        // 显示后端返回的错误信息（例如未配置API Key）
+        appendMsg('bot', err.message || '发送失败，请检查网络或稍后再试');
+      }
+    }
+    document.getElementById('send-btn').addEventListener('click', sendMessage);
+    chatInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
+
+    // 浏览记忆
+    let currentEventId = null;
+    const emotionColors = {
+      '喜悦': '#b2c8a0', '平静': '#afc1cf', '疲惫': '#c4bcb3',
+      '感伤': '#b7abb8', '生气': '#c1938b', '中性': '#c9c1b8'
+    };
+    const emotionEmoji = {
+      '喜悦': '😄', '平静': '🙂', '疲惫': '😔', '感伤': '😢', '生气': '😠', '中性': '😐'
+    };
+
+    async function loadCards(tag = '') {
+      const url = tag ? `/api/events?tag=${encodeURIComponent(tag)}` : '/api/events';
+      const events = await api.get(url);
+      const container = document.getElementById('cards-container');
+      if (!events.length) {
+        container.innerHTML = '<p style="color:#aaa; text-align:center; margin-top:40px;">暂无记忆</p>';
+        return;
+      }
+      container.innerHTML = events.map(ev => {
+        const emotion = ev.emotion || '中性';
+        const emotionColor = emotionColors[emotion] || emotionColors['中性'];
+        const tags = ev.tags || [];
+        return `
+          <div class="memory-card" data-id="${ev.id}" style="--emotion-color: ${emotionColor};">
+            <div class="card-date">${ev.timestamp?.substring(0,10) || ''}</div>
+            <div class="card-body">${escapeHtml((ev.draft||ev.text||'').substring(0,100))}</div>
+            <div class="card-tags">
+              <span style="font-size:16px; margin-right:5px; line-height:1;">${emotionEmoji[emotion] || emotionEmoji['中性']}</span>
+              ${tags.slice(0,3).map(t => `<span>${escapeHtml(t)}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.querySelectorAll('.memory-card').forEach(card => {
+        card.addEventListener('click', () => openDetailModal(Number(card.dataset.id)));
+      });
+    }
+
+    async function openDetailModal(eventId) {
+      const ev = await api.get(`/api/events/${eventId}`);
+      currentEventId = eventId;
+      document.getElementById('modal-title').textContent = `记忆详情 · ${ev.timestamp?.substring(0,10)}`;
+      document.getElementById('detail-view').textContent = ev.draft || ev.text || '';
+      document.getElementById('edit-draft').value = ev.draft || ev.text || '';
+      document.getElementById('edit-tags').value = (ev.tags||[]).join(', ');
+      document.getElementById('detail-view').style.display = 'block';
+      document.getElementById('edit-view').classList.remove('active');
+      document.getElementById('action-buttons').style.display = 'flex';
+      document.getElementById('toggle-edit-btn').textContent = '编辑';
+      document.getElementById('detail-modal').classList.add('active');
+    }
+
+    document.getElementById('close-modal').addEventListener('click', () => document.getElementById('detail-modal').classList.remove('active'));
+    document.getElementById('toggle-edit-btn').addEventListener('click', () => {
+      const editView = document.getElementById('edit-view');
+      const detailView = document.getElementById('detail-view');
+      if (editView.classList.contains('active')) {
+        editView.classList.remove('active');
+        detailView.style.display = 'block';
+        document.getElementById('toggle-edit-btn').textContent = '编辑';
+      } else {
+        editView.classList.add('active');
+        detailView.style.display = 'none';
+        document.getElementById('toggle-edit-btn').textContent = '查看';
+      }
+    });
+    document.getElementById('cancel-edit').addEventListener('click', () => {
+      document.getElementById('edit-view').classList.remove('active');
+      document.getElementById('detail-view').style.display = 'block';
+      document.getElementById('toggle-edit-btn').textContent = '编辑';
+    });
+    document.getElementById('save-edit').addEventListener('click', async () => {
+      if (!currentEventId) return;
+      const tags = document.getElementById('edit-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+      await api.put(`/api/events/${currentEventId}`, { draft: document.getElementById('edit-draft').value, tags });
+      document.getElementById('detail-view').textContent = document.getElementById('edit-draft').value;
+      document.getElementById('edit-view').classList.remove('active');
+      document.getElementById('detail-view').style.display = 'block';
+      document.getElementById('toggle-edit-btn').textContent = '编辑';
+      if (confirm('记忆已修改，知识图谱可能不同步，需要现在刷新实体网络吗？')) {
+        try {
+          await api.post('/api/entity_network/generate');
+          loadEntityNetwork();
+        } catch(e) {}
+      }
+      loadCards(document.getElementById('filter-tag').value);
+    });
+    document.getElementById('delete-event').addEventListener('click', async () => {
+      if (!currentEventId) return;
+      if (!confirm('确定删除这条记忆吗？')) return;
+      await api.del(`/api/events/${currentEventId}`);
+      document.getElementById('detail-modal').classList.remove('active');
+      loadCards(document.getElementById('filter-tag').value);
+    });
+    document.getElementById('filter-tag').addEventListener('input', e => loadCards(e.target.value));
+    document.getElementById('filter-clear').addEventListener('click', () => {
+      document.getElementById('filter-tag').value = '';
+      loadCards();
+    });
+
+    // 探索页
+    document.getElementById('explore-btn').addEventListener('click', async () => {
+      const q = document.getElementById('explore-question').value.trim();
+      if (!q) return;
+      const ans = document.getElementById('explore-answer');
+      ans.textContent = '思考中…';
+      try {
+        const resp = await api.get(`/api/explore?question=${encodeURIComponent(q)}`);
+        ans.textContent = resp.answer || '(无回答)';
+      } catch (err) {
+        ans.textContent = err.message || '请求失败，请检查配置';
+      }
+    });
+
+    async function loadEntityNetwork() {
+      const data = await api.get('/api/entity_network');
+      const container = document.getElementById('entity-display');
+      if (!data.categories || !Object.keys(data.categories).length) {
+        container.innerHTML = '<p style="color:#aaa;">暂无实体网络数据。</p>';
+        return;
+      }
+      let html = '';
+      for (const [cat, items] of Object.entries(data.categories)) {
+        html += `<h4 style="margin:12px 0 6px; color:var(--accent);">${cat}</h4>`;
+        items.forEach(item => {
+          html += `<div style="margin-left:12px;">• <b>${escapeHtml(item.name)}</b>: ${escapeHtml(item.relation || '')}</div>`;
+        });
+      }
+      container.innerHTML = html;
+    }
+
+    document.getElementById('entity-refresh-btn').addEventListener('click', async () => {
+      const container = document.getElementById('entity-display');
+      container.innerHTML = '<p style="color:var(--muted);">🔄 正在生成实体网络…</p>';
+      try {
+        const res = await api.post('/api/entity_network/generate');
+        if (res.status === 'ok') loadEntityNetwork();
+        else container.innerHTML = `<p style="color:#9d8189;">⚠️ ${res.message || '生成失败'}</p>`;
+      } catch(e) {
+        container.innerHTML = '<p style="color:#9d8189;">⚠️ 网络错误，请重试</p>';
+      }
+    });
+
+    document.getElementById('entity-edit-btn').addEventListener('click', async () => {
+      const mdResp = await api.get('/api/entity_network/markdown');
+      document.getElementById('entity-md').value = mdResp.markdown;
+      document.getElementById('entity-display').style.display = 'none';
+      document.getElementById('entity-edit-area').style.display = 'block';
+    });
+    document.getElementById('entity-cancel-btn').addEventListener('click', () => {
+      document.getElementById('entity-edit-area').style.display = 'none';
+      document.getElementById('entity-display').style.display = 'block';
+    });
+    document.getElementById('entity-save-btn').addEventListener('click', async () => {
+      const mdText = document.getElementById('entity-md').value;
+      await api.put('/api/entity_network', { markdown: mdText });
+      document.getElementById('entity-edit-area').style.display = 'none';
+      document.getElementById('entity-display').style.display = 'block';
+      loadEntityNetwork();
+    });
+
+    // 往日
+    async function loadTodayHistory() {
+      const events = await api.get('/api/today_in_history');
+      const container = document.getElementById('today-container');
+      if (!events.length) {
+        container.innerHTML = '<p style="color:#aaa;">今天没有旧日记忆。</p>';
+        return;
+      }
+      container.innerHTML = events.map(ev =>
+        `<p><b>${ev.timestamp?.substring(0,10)}</b>&nbsp; ${escapeHtml((ev.draft||ev.text||'').substring(0,120))}</p>`
+      ).join('');
+    }
+
+    async function loadMilestones() {
+      const data = await api.get('/api/milestones');
+      const box = document.getElementById('milestone-display');
+      if (!data.milestones || !data.milestones.length) {
+        box.innerHTML = '<p style="color:#aaa;">暂无人生里程碑。</p>';
+        return;
+      }
+      box.innerHTML = data.milestones.map(m => `<p><b>${m.date}</b> ${escapeHtml(m.description)}</p>`).join('');
+    }
+
+    document.getElementById('milestone-refresh-btn').addEventListener('click', async () => {
+      const box = document.getElementById('milestone-display');
+      box.innerHTML = '<p style="color:var(--muted);">🔄 正在生成里程碑…</p>';
+      try {
+        const res = await api.post('/api/milestones/generate');
+        if (res.status === 'ok') loadMilestones();
+        else box.innerHTML = `<p style="color:#9d8189;">⚠️ ${res.message || '生成失败'}</p>`;
+      } catch(e) {
+        box.innerHTML = '<p style="color:#9d8189;">⚠️ 网络错误，请重试</p>';
+      }
+    });
+
+    document.getElementById('milestone-edit-btn').addEventListener('click', async () => {
+      const mdResp = await api.get('/api/milestones/markdown');
+      document.getElementById('milestone-md').value = mdResp.markdown;
+      document.getElementById('milestone-display').style.display = 'none';
+      document.getElementById('milestone-edit-area').style.display = 'block';
+    });
+    document.getElementById('milestone-cancel-btn').addEventListener('click', () => {
+      document.getElementById('milestone-edit-area').style.display = 'none';
+      document.getElementById('milestone-display').style.display = 'block';
+    });
+    document.getElementById('milestone-save-btn').addEventListener('click', async () => {
+      const mdText = document.getElementById('milestone-md').value;
+      await api.put('/api/milestones', { markdown: mdText });
+      document.getElementById('milestone-edit-area').style.display = 'none';
+      document.getElementById('milestone-display').style.display = 'block';
+      loadMilestones();
+    });
+
+    // 设置页
+    const importFile = document.getElementById('import-file');
+    const fileNameSpan = document.getElementById('file-name');
+    importFile.addEventListener('change', () => {
+      fileNameSpan.textContent = importFile.files.length > 0 ? importFile.files[0].name : '未选择文件';
+    });
+    function downloadFile(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+    document.getElementById('export-md').addEventListener('click', () => downloadFile('/api/export/markdown', 'life_archive.md'));
+    document.getElementById('export-json').addEventListener('click', () => downloadFile('/api/export/json', 'life_archive.json'));
+
+    document.getElementById('import-btn').addEventListener('click', async () => {
+      const file = importFile.files[0];
+      if (!file) {
+        document.getElementById('import-msg').textContent = '请先选择一个 JSON 文件。';
+        return;
+      }
+      if (!confirm(`确定导入 "${file.name}" 吗？`)) return;
+      const formData = new FormData();
+      formData.append('file', file);
+      const msg = document.getElementById('import-msg');
+      const importBtn = document.getElementById('import-btn');
+      importBtn.disabled = true;
+      importBtn.textContent = '导入中…';
+      msg.textContent = '';
+      try {
+        const data = await api.upload('/api/import', formData);
+        msg.innerHTML = `${data.result || '导入完成'}<br><a href="#" onclick="document.querySelector('nav button[data-tab=browse]').click()" style="color:var(--accent);">前往浏览页</a>`;
+        if (document.getElementById('tab-browse').classList.contains('active')) loadCards();
+        importFile.value = '';
+        fileNameSpan.textContent = '未选择文件';
+      } catch(e) {
+        msg.textContent = '导入失败，请重试';
+      } finally {
+        importBtn.disabled = false;
+        importBtn.textContent = '开始导入';
+      }
+    });
+
+    // LLM 配置
+    async function loadLLMConfig() {
+      try {
+        const config = await api.get('/api/user/llm_config');
+        document.getElementById('llm-provider').value = config.provider || 'deepseek';
+        document.getElementById('llm-api-base').value = config.api_base || '';
+        if (config.has_key) {
+          document.getElementById('llm-config-status').textContent = '✓ 已配置 API Key';
+        } else {
+          document.getElementById('llm-config-status').textContent = '未配置 API Key';
+        }
+      } catch(e) { console.error(e); }
+    }
+
+    document.getElementById('save-llm-config')?.addEventListener('click', async () => {
+      const provider = document.getElementById('llm-provider').value;
+      const apiKey = document.getElementById('llm-api-key').value.trim();
+      const apiBase = document.getElementById('llm-api-base').value.trim() || null;
+      if (!apiKey) {
+        document.getElementById('llm-config-status').textContent = '请填写 API Key';
+        return;
+      }
+      try {
+        await api.put('/api/user/llm_config', { provider, api_key: apiKey, api_base: apiBase });
+        document.getElementById('llm-config-status').textContent = '✓ 保存成功，请重新提问以生效';
+        setTimeout(() => loadLLMConfig(), 1000);
+      } catch(e) {
+        document.getElementById('llm-config-status').textContent = '保存失败';
+      }
+    });
+
+    // Tab 切换
+    document.querySelectorAll('nav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        const tabName = btn.dataset.tab;
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+        if (tabName === 'record') {
+          toggleBtn.classList.remove('hidden');
+          updateToggleButton();
+        } else {
+          sidebar.classList.add('hidden');
+          toggleBtn.classList.add('hidden');
+        }
+        if (tabName === 'browse') loadCards();
+        else if (tabName === 'past') { loadTodayHistory(); loadMilestones(); }
+        else if (tabName === 'explore') loadEntityNetwork();
+        else if (tabName === 'settings') loadLLMConfig();
+      });
+    });
+  </script>
+</body>
+</html>
