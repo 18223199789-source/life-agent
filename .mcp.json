@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "academia": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "academia-mcp",
+        "academia_mcp.exe"
+      ]
+    },
+    "semantic-scholar": {
+      "command": "uvx",
+      "args": [
+        "semantic-scholar-mcp"
+      ]
+    },
+    "chrome-devtools": {
+      "command": "C:\\Program Files\\nodejs\\npx.cmd",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest"
+      ]
+    }
+  }
+}

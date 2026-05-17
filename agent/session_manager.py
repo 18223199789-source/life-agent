@@ -19,7 +19,7 @@ class SessionManager:
         return [{"role": m["role"], "content": m["content"]} for m in msgs]
 
     def add_message(self, conv_id, role, content):
-        self.db.add_message(conv_id, role, content)
+        return self.db.add_message(conv_id, role, content)
 
     def delete(self, conv_id):
         self.db.delete_conversation(conv_id)

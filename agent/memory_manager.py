@@ -40,17 +40,30 @@ class MemoryManager:
         self.graph.add_entities(event_id, analysis.get('entities', []))
         return event_id, analysis
 
-    def save_new_memory_with_text(self, raw_text, draft, tags, entities, emotion):
+    def save_new_memory_with_text(self, raw_text, draft, tags, entities, emotion,
+                                   dimension_tags=None, sub_tags=None, summary_batch_id=0,
+                                   source_text="", source_dim="global"):
         event_id = self.db.add_event(
             text=raw_text,
             draft=draft,
             tags=tags,
             entities=entities,
             emotion=emotion,
-            metadata={}
+            metadata={},
+            dimension_tags=dimension_tags,
+            sub_tags=sub_tags,
+            summary_batch_id=summary_batch_id,
+            source_text=source_text,
+            source_dim=source_dim
         )
         self.vector.add_event(event_id, draft, {"tags": ",".join(tags)})
         self.graph.add_entities(event_id, entities)
+        if entities:
+            for name in entities:
+                try:
+                    self.db.upsert_relation_person(name, draft[:80] if draft else "")
+                except Exception as ex:
+                    logger.warning(f"Relation upsert skipped for {name}: {ex}")
         return event_id
 
     def delete_event(self, event_id):

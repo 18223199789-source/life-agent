@@ -12,9 +12,24 @@ class GraphBuilder:
 
     def add_entities(self, event_id, entities: list):
         for ent in entities:
-            node_id = f"{ent['type']}:{ent['name']}"
-            if not self.graph.has_node(node_id):
-                self.graph.add_node(node_id, type=ent['type'], name=ent['name'])
+            if isinstance(ent, str):
+                name = ent.strip()
+                if not name:
+                    continue
+                etype = "person"
+                node_id = f"{etype}:{name}"
+                if not self.graph.has_node(node_id):
+                    self.graph.add_node(node_id, type=etype, name=name)
+            elif isinstance(ent, dict):
+                etype = ent.get('type', 'person')
+                name = ent.get('name', '')
+                if not name:
+                    continue
+                node_id = f"{etype}:{name}"
+                if not self.graph.has_node(node_id):
+                    self.graph.add_node(node_id, type=etype, name=name)
+            else:
+                continue
             self.graph.add_edge(f"event:{event_id}", node_id, relation='involves')
         self.save()
 

@@ -15,10 +15,13 @@ class VectorStore:
 
     def add_event(self, event_id: int, text: str, metadata: dict = None):
         embedding = embed_text(text)
+        meta = metadata or {}
+        if not meta:
+            meta = {"added": "true"}
         self.collection.add(
             embeddings=[embedding],
             documents=[text],
-            metadatas=[metadata or {}],
+            metadatas=[meta],
             ids=[str(event_id)]
         )
 
@@ -41,6 +44,21 @@ class VectorStore:
             logger.info(f"Deleted vector for event {event_id}")
         except Exception as e:
             logger.error(f"Failed to delete vector {event_id}: {e}")
+
+    def similarity(self, text_a: str, text_b: str) -> float:
+        """计算两段文本的余弦相似度。用于话题边界检测。"""
+        try:
+            import numpy as np
+            emb_a = embed_text(text_a[:500])
+            emb_b = embed_text(text_b[:500])
+            dot = np.dot(emb_a, emb_b)
+            norm_a = np.linalg.norm(emb_a)
+            norm_b = np.linalg.norm(emb_b)
+            if norm_a == 0 or norm_b == 0:
+                return 0.0
+            return float(dot / (norm_a * norm_b))
+        except Exception:
+            return -1.0
 
     def update_event(self, event_id: int, new_text: str, metadata: dict = None):
         self.delete_event(event_id)
